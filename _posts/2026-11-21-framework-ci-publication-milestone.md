@@ -59,6 +59,10 @@ metadata records first-party NuGet dependencies, so a consumer does not need to 
 every module separately. The real-feed verification exercises both a package with a
 dependency chain and the MVVM package, proving transitive restore from GitHub Packages.
 
+![GitHub Packages list showing several Heretical Solutions Framework packages with private visibility labels and download counts](/assets/posts/2026-11-21-framework-ci-publication-milestone/github-packages.webp)
+*The coordinated `0.1.0-alpha.1` package train in GitHub Packages. This is a partial list
+view of the published packages; its visible label is not the suite's package total.*
+
 The publication flow now documents:
 
 - classic PAT scopes for publishing and reading;
