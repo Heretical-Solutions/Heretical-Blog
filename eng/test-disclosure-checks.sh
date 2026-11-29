@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/heretical-blog-disclosure-test.XXXXXXXX")"
 trap 'rm -rf -- "$TMP"' EXIT INT TERM
-mkdir -p "$TMP/_posts" "$TMP/_drafts"
+mkdir -p "$TMP/_posts" "$TMP/_drafts" "$TMP/assets/posts/2026-11-15-media"
 
 fail_expected() {
   local label="$1" file="$2"
@@ -50,9 +50,35 @@ for case_name in private-link private-pr private-metadata machine-path; do
   esac
   fail_expected "$case_name" "$TMP/_drafts/2026-11-15-$case_name.md"
 done
+# Media provenance records ship in the public payload because Jekyll copies assets verbatim,
+# so they are published editorial content and must face the same disclosure rules.
+MEDIA_RECORD="$TMP/assets/posts/2026-11-15-media/captions.md"
+
+cat >"$MEDIA_RECORD" <<'EOF'
+# Media provenance — synthetic fixture
+
+- Published source revisions: portal `0123456789abcdef0123456789abcdef01234567`.
+EOF
+
+# The record must be accepted while it holds no private identifier at all.
+if ! ruby "$ROOT/eng/content-checks.rb" "$TMP" --disclosure-fixture-only >"$TMP/out" 2>&1; then
+  cat "$TMP/out" >&2
+  printf 'FAIL: a clean media provenance record was rejected\n' >&2
+  exit 1
+fi
+
+# Naming the private workspace beside a commit SHA is a disclosure even with no repository
+# URL on the line, which the URL and PR patterns cannot catch.
+printf '\n  superproject `0123456789abcdef0123456789abcdef01234567`.\n' >>"$MEDIA_RECORD"
+fail_expected "private workspace revision in a media record" "$MEDIA_RECORD"
+
+# A machine-specific path in a media record is equally unpublished content.
+printf '\n  Origin: /home/developer/workspace/artifacts/desktop.png\n' >>"$MEDIA_RECORD"
+fail_expected "machine-specific path in a media record" "$MEDIA_RECORD"
+
 if ! ruby "$ROOT/eng/content-checks.rb" "$TMP" --disclosure-fixture-only >"$TMP/out" 2>&1; then
   cat "$TMP/out" >&2
   printf 'FAIL: safe public metadata was rejected\n' >&2
   exit 1
 fi
-printf 'disclosure fixture cases rejected: 4; safe public metadata accepted\n'
+printf 'disclosure fixture cases rejected: 6; safe public metadata accepted\n'
