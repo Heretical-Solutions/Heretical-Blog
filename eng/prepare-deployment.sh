@@ -169,9 +169,35 @@ if $dry_run; then
   exit 0
 fi
 
-registered="$(git worktree list --porcelain | grep -c "^worktree ${DEPLOY_DIR}$" || true)"
+# Resolve the deployment worktree's registration state to exactly one token:
+# "registered", "prunable", or empty when this directory is not registered at all.
+#
+# A worktree whose administrative gitdir pointer is gone is reported prunable, and it covers
+# both a deleted directory and a deleted .git link. Reusing one would run `git -C` against a
+# plain directory that is no longer a worktree, so the payload would stage as nothing and the
+# deployment branch could be overwritten from an unverified index.
+#
+# `exit` still runs awk's END block, so `done` keeps the result single-valued. Without it a
+# healthy registration yields "registered\nregistered", the reuse comparison below fails, and
+# every ordinary publication after the first is sent down the attach branch and refused as
+# "not empty and is not a registered worktree".
+registered_entry="$(git worktree list --porcelain | awk -v dir="$DEPLOY_DIR" '
+  $0 == "worktree " dir { found = 1; next }
+  found && $1 == "prunable" { print "prunable"; done = 1; exit }
+  found && $0 == "" { print "registered"; done = 1; exit }
+  END { if (found && !done) print "registered" }
+')"
 
-if [[ "$registered" -eq 1 ]]; then
+if [[ "$registered_entry" == "prunable" ]]; then
+  die "the registered $DEPLOY_BRANCH worktree at $DEPLOY_DIR is marked prunable (its directory or .git link is gone). Repair without touching history: restore the worktree if the directory still exists, otherwise run 'git worktree prune' and re-run preparation, which re-attaches to the existing $DEPLOY_BRANCH branch. Do not delete, recreate, or rewrite $DEPLOY_BRANCH."
+fi
+
+if [[ "$registered_entry" == "registered" ]]; then
+  # Defence in depth: porcelain already reports a missing link as prunable. Asserted only on
+  # the reuse path, because a first publication has no directory yet and the orphan branch
+  # below is what creates it.
+  [[ -e "$DEPLOY_DIR/.git" ]] ||
+    die "$DEPLOY_DIR is registered as the $DEPLOY_BRANCH worktree but has no .git link; repair it rather than treating it as a plain directory"
   log "reusing the registered ${DEPLOY_BRANCH} worktree at $DEPLOY_DIR"
 elif git rev-parse --verify --quiet "refs/heads/${DEPLOY_BRANCH}" >/dev/null; then
   [[ -n "$(ls -A "$DEPLOY_DIR" 2>/dev/null)" ]] &&
