@@ -11,9 +11,10 @@ AI-generated illustrations. No text or interface elements were edited.
 
 - Origin: `artifacts/browser-live/desktop.png` from the documentation portal's local build
   workspace, captured from the final public deployment after workflow run `43544389084`.
-- Published source revisions: portal `e02da8b27803a4c172a6928bf13976241bdf9c8e`,
-  superproject `5fb634ba67d674994e734be031191ac6f7824be5`, blog
-  `1c505359e5b4afb9323906b4b4589b00e676f57f`.
+- Published source revisions: portal `e02da8b27803a4c172a6928bf13976241bdf9c8e` and blog
+  `1c505359e5b4afb9323906b4b4589b00e676f57f`. The private workspace input revision is
+  withheld here, matching the post's own source table: its exact revision is retained in
+  the internal build record rather than published.
 - Capture dimensions: 1440 × 1000 pixels.
 - Modification: PNG converted to WebP at quality 88, without cropping or content changes.
 - Alt text: The Heretical Documentation landing page on desktop, showing workspace

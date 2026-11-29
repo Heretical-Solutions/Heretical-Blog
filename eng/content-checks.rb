@@ -27,6 +27,24 @@ PRIVATE_SOURCE_URL = %r{https?://github\.com/Heretical-Solutions/Heretical-Devel
 PRIVATE_PR_REFERENCE = /\bsuperproject\s+pr\s*#\d+\b|github\.com\/Heretical-Solutions\/Heretical-Development\/pull\/\d+/i
 MACHINE_PATH = %r{(?:/SSD1/|/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|/tmp/kilo(?:/|\b)|[A-Za-z]:\\Users\\)}
 
+# Editorial content that ships in the public payload. Media provenance records are included
+# because Jekyll copies assets verbatim: a captions.md beside a screenshot is published
+# editorial content, and no disclosure rule historically scanned it.
+EDITORIAL_GLOBS = ["{_posts,_drafts}/*.md", "assets/posts/*/captions.md"].freeze
+
+# Prohibition that applies to the private workspace revision itself, not only to a link to
+# it. Naming the superproject (or a private workspace/source input) immediately before a
+# 40-character commit SHA attributes that SHA to the private repository and discloses a
+# private identifier even with no repository URL anywhere on the line, which neither
+# PRIVATE_SOURCE_URL nor PRIVATE_PR_REFERENCE can catch.
+#
+# Deliberately attribution-ordered and tightly windowed. A bidirectional pattern also matches
+# the *disclaimer* phrasing this repository uses to withhold such a revision ("`<public-sha>`
+# … the private workspace input revision is withheld"), reporting a violation on compliant
+# content. A reverse-order attribution ("<sha> (superproject)") is therefore not covered and
+# still needs reviewer attention.
+PRIVATE_WORKSPACE_REVISION = /\b(?:superproject|private\s+(?:workspace|source|repository))\b[^\n]{0,40}\b[0-9a-f]{40}\b/i
+
 EXPECTED = {
   "url" => "https://heretical-solutions.github.io",
   "baseurl" => "/Heretical-Blog",
@@ -106,13 +124,32 @@ end
 # ---------------------------------------------------------------------------
 # Configuration
 
+def editorial_files(root)
+  EDITORIAL_GLOBS.flat_map { |pattern| Dir.glob(File.join(root, pattern)) }.sort
+end
+
+def editorial_entry?(path, root)
+  path.start_with?(File.join(root, "_posts"), File.join(root, "_drafts"))
+end
+
+# Every disclosure pattern applied to one published editorial file. `suffix` preserves each
+# existing check's wording so failure messages stay meaningful.
+def audit_disclosure(path, suffix)
+  content = File.read(path)
+
+  fail!(rel(path), "private source repository link is not permitted#{suffix}") if content.match?(PRIVATE_SOURCE_URL)
+  fail!(rel(path), "private PR reference is not permitted#{suffix}") if content.match?(PRIVATE_PR_REFERENCE)
+  fail!(rel(path), "developer-specific absolute path is not permitted#{suffix}") if content.match?(MACHINE_PATH)
+  fail!(rel(path), "private workspace source revision is not permitted#{suffix}") if content.match?(PRIVATE_WORKSPACE_REVISION)
+end
+
 if DISCLOSURE_FIXTURE_ONLY
   check "public editorial disclosure fixture" do
-    Dir.glob(File.join(ROOT, "{_posts,_drafts}", "*.md")).sort.each do |path|
-      content = File.read(path)
-      fail!(rel(path), "private source repository link is not permitted") if content.match?(PRIVATE_SOURCE_URL)
-      fail!(rel(path), "private PR reference is not permitted") if content.match?(PRIVATE_PR_REFERENCE)
-      fail!(rel(path), "developer-specific absolute path is not permitted") if content.match?(MACHINE_PATH)
+    editorial_files(ROOT).each do |path|
+      audit_disclosure(path, "")
+
+      next unless editorial_entry?(path, ROOT)
+
       front = yaml_load(path)[0]
       next unless front.is_a?(Hash) && front["source"].is_a?(Hash)
       %w[url pull_request merge_commit target_branch merged_at].each do |key|
@@ -407,18 +444,16 @@ Dir.glob(File.join(ROOT, "_drafts", "*.md")).sort.each do |path|
   validate_entry(path, :draft) { |slug| (slugs[slug] ||= []) << "draft" }
 end
 
-check "public editorial content contains no private source links or machine-specific paths" do
-  %w[_posts _drafts].each do |collection|
-    Dir.glob(File.join(ROOT, collection, "*.md")).sort.each do |path|
-      content = File.read(path)
-      fail!(rel(path), "private source repository link is not permitted in public editorial content") if content.match?(PRIVATE_SOURCE_URL)
-      fail!(rel(path), "private PR reference is not permitted in public editorial content") if content.match?(PRIVATE_PR_REFERENCE)
-      fail!(rel(path), "developer-specific absolute path is not portable/public") if content.match?(MACHINE_PATH)
-      front = yaml_load(path)[0]
-      if front.is_a?(Hash)
-        %w[url pull_request merge_commit target_branch merged_at].each do |key|
-          fail!(rel(path), "source.#{key} is not permitted in public source metadata") if front["source"].is_a?(Hash) && front["source"].key?(key)
-        end
+check "public editorial content contains no private source links, revisions, or machine-specific paths" do
+  editorial_files(ROOT).each do |path|
+    audit_disclosure(path, " in public editorial content")
+
+    next unless editorial_entry?(path, ROOT)
+
+    front = yaml_load(path)[0]
+    if front.is_a?(Hash) && front["source"].is_a?(Hash)
+      %w[url pull_request merge_commit target_branch merged_at].each do |key|
+        fail!(rel(path), "source.#{key} is not permitted in public source metadata") if front["source"].key?(key)
       end
     end
   end
