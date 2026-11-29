@@ -10,6 +10,9 @@ source:
 editorial_approval:
   reviewer: BenevolentDrone
   approved_at: 2026-11-21 23:00:00 +0000
+image:
+  path: /assets/posts/2026-11-21-framework-ci-publication-milestone/github-packages.webp
+  alt: GitHub Packages list showing several Heretical Solutions Framework packages with private visibility labels and download counts
 ---
 
 A reviewed workspace change has carried Heretical Framework from a collection of Unity
