@@ -7,11 +7,13 @@ source:
   repository: Beaver DamLoader
   publication: https://github.com/Heretical-Solutions/Beaver-DamLoader
   idempotency_key: beaver-damloader-first-release-2026-11-29
+editorial_approval:
+  reviewer: BenevolentDrone
+  approved_at: 2026-11-29 19:34:43 +0000
+image:
+  path: /assets/posts/2026-11-29-beaver-damloader-first-release/catalog-overview.webp
+  alt: Beaver DamLoader catalog shell showing one retained resumable download with its filter rail, compact chunk cube strip, and state-specific command row
 ---
-
-<!-- EDITORIAL DRAFT — NOT APPROVED FOR PUBLICATION. Do not promote to _posts/ until a human
-reviewer has checked the text, the two screenshots, and their provenance record in
-`assets/posts/2026-11-29-beaver-damloader-first-release/captions.md`. -->
 
 Beaver DamLoader, the standalone desktop download manager built on the transfer engine from
 the Framework's `Networking.FileTransfer` module, now has an implemented and locally verified
