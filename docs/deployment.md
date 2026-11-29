@@ -73,9 +73,22 @@ What it does:
   message, and the worktree status.
 - **Stops.** It commits nothing and pushes nothing.
 
-The worktree must live outside the repository working tree. A worktree nested under an
-ignored path such as `artifacts/` inherits the repository ignore rules, so `git add -A`
-would stage nothing and Git would treat the worktree as prunable.
+A registered worktree must also be usable. Preparation resolves the deployment directory's
+registration state to exactly one of `registered`, `prunable`, or unset, and refuses to reuse a
+`prunable` one; a missing `.git` link reports as `prunable`, so it is covered by the same check.
+Reusing a broken registration would run `git -C` against a plain directory that is no longer a
+worktree, where the payload stages as nothing and the deployment branch can be overwritten from
+an unverified index.
+
+Repair without touching the deployment history. If the directory still exists, restore its `.git`
+pointer to the repository's registered worktree metadata and refresh its index. If the directory
+is gone — for example after an ephemeral `/tmp` is reaped — run `git worktree prune` and re-run
+preparation, which re-attaches the worktree to the existing `gh-pages` branch. Do not delete or
+recreate `gh-pages`, and do not replace its history, to work around the error.
+
+The refusal applies only to the reuse path. A first publication has no deployment directory yet,
+and creating the orphan worktree is what establishes it, so an unconditional `.git` assertion
+would break the bootstrap case.
 
 ### 3. Review, then obtain authorization
 
