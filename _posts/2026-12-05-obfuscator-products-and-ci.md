@@ -7,14 +7,13 @@ source:
   repository: Heretical Development workspace
   publication: https://heretical-solutions.github.io/Heretical-Documentation/
   idempotency_key: obfuscator-products-and-ci-2026-12-05
+editorial_approval:
+  reviewer: BenevolentDrone
+  approved_at: 2026-12-05 22:17:00 +0000
 image:
   path: /assets/posts/2026-12-05-obfuscator-products-and-ci/ilspyx-metadata-error.webp
   alt: "A decompiler window showing an obfuscated .NET assembly as unreadable binary with an internal error dialog stating the PE file does not contain any managed metadata"
 ---
-
-<!-- EDITORIAL DRAFT — NOT APPROVED FOR PUBLICATION. Do not promote to _posts/ until a human
-reviewer has checked the text, the screenshot, and its provenance record in
-`assets/posts/2026-12-05-obfuscator-products-and-ci/captions.md`. -->
 
 The workspace gained two new products this week, and they are deliberately paired:
 **HiddenObfuscator** obfuscates compiled .NET assemblies so casual reverse engineering
@@ -83,7 +82,7 @@ The counter-argument lives in the deobfuscator's repository: a determined attack
 the right tools and time still recovers structure — which is exactly what the audit
 tiers measure, and exactly why the round-trip suite exists.
 
-![An obfuscated .NET assembly in a decompiler window: binary noise with an internal error dialog reporting that the PE file does not contain any managed metadata]({{ '/assets/posts/2026-12-05-obfuscator-products-and-ci/ilspyx-metadata-error.webp' | relative_url }})
+![An obfuscated .NET assembly in a decompiler window: binary noise with an internal error dialog reporting that the PE file does not contain any managed metadata](/assets/posts/2026-12-05-obfuscator-products-and-ci/ilspyx-metadata-error.webp)
 
 Neither product has a published release yet; both are source-complete, tested, and
 CI-wired in their own repositories. The obfuscation pipeline is available now for other
