@@ -82,10 +82,10 @@ release change.
 
 ## Documentation and next steps
 
-The [Framework CI and publication quickstart](https://github.com/Heretical-Solutions/Heretical-Framework/blob/master/docs/ci-publication-quickstart.md)
+The [Framework CI and publication quickstart](https://heretical-solutions.github.io/Heretical-Documentation/)
 records the current operator path, including agent setup, the absolute-path Woodpecker
 CLI, publication, consumer verification, and the failure modes encountered during setup.
-The [package versioning guide](https://github.com/Heretical-Solutions/Heretical-Framework/blob/master/docs/package-versioning.md)
+The [package versioning guide](https://heretical-solutions.github.io/Heretical-Documentation/)
 explains coordinated SemVer bumps, exact/minimum/floating dependency constraints,
 visibility, and manual retention review.
 
