@@ -7,12 +7,13 @@ source:
   repository: Heretical Development workspace
   publication: https://heretical-solutions.github.io/Heretical-Documentation/
   idempotency_key: helmsman-fleet-orchestration-2026-12-10
+editorial_approval:
+  reviewer: BenevolentDrone
+  approved_at: 2026-12-10 06:20:00 +0000
 image:
   path: /assets/posts/2026-12-10-helmsman-fleet-orchestration/instances-dashboard.webp
   alt: "Helmsman ops dashboard Instances page showing two active busybox containers on a local node, with a detail drawer exposing injected environment variables, lifecycle events, and embedded Grafana CPU and memory charts"
 ---
-
-EDITORIAL DRAFT
 
 The workspace gained a new product this week: **Helmsman**, a self-hosted backend
 platform for multiplayer games. It is an Elixir/Phoenix umbrella application backed by
