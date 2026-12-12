@@ -7,13 +7,13 @@ source:
   repository: Heretical Development workspace
   publication: https://heretical-solutions.github.io/Heretical-Documentation/
   idempotency_key: github-package-publisher-tool-2026-12-12
+editorial_approval:
+  reviewer: BenevolentDrone
+  approved_at: 2026-12-12 05:21:00 +0000
 image:
   path: /assets/posts/2026-12-12-github-package-publisher-tool/packages-scan.webp
   alt: "GitHub organization Packages listing with the Github Package Publisher panel showing a dry-run scan result of 116 private candidate packages and the Scan, Publish all, and Publish one buttons"
 ---
-
-<!-- EDITORIAL DRAFT — NOT APPROVED FOR PUBLICATION. Do not promote to _posts/ until a
-human reviewer has checked the text below. -->
 
 The workspace product registry gained a small tool this week: **Github Package
 Publisher**, a Tampermonkey userscript that bulk-changes the visibility of GitHub
