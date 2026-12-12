@@ -95,11 +95,3 @@ Because the change is permanent, the tool is built around restraint:
 - The script never auto-runs on page load.
 - Failures park the run on a dedicated stop page with the error and resume/discard
   options, rather than retrying in place.
-
-## Where it lives
-
-The tool is registered as a first-party product in the workspace under
-`products/firefox-plugins/`. Its repository is public:
-[Heretical-Solutions/Github-Package-Publisher](https://github.com/Heretical-Solutions/Github-Package-Publisher),
-with a README, agent instructions, and a dedicated safety document. It is a single
-userscript file with no build step and no dependencies.
