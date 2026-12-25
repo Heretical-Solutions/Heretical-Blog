@@ -189,7 +189,11 @@ else
   GIT_AUTHOR_NAME="$GITHUB_ACTOR" GIT_AUTHOR_EMAIL="${GITHUB_ACTOR}@users.noreply.github.com" \
   GIT_COMMITTER_NAME="$GITHUB_ACTOR" GIT_COMMITTER_EMAIL="${GITHUB_ACTOR}@users.noreply.github.com" \
   git commit --allow-empty -qm "Initial empty commit"
-  git push origin "$DEPLOY_BRANCH"
+  # The deployment worktree's credential helper is only configured after this branch
+  # exists, so the bootstrap push needs the same env-backed helper inline; the token
+  # never appears in a remote URL, log, or tracked file.
+  git -c credential.helper='!f() { echo "username=$GITHUB_ACTOR"; echo "password=$GITHUB_TOKEN"; }; f' \
+    push origin "$DEPLOY_BRANCH"
   git switch -q "$orig_branch"
   git worktree add "$DEPLOY_DIR" "$DEPLOY_BRANCH"
 fi
