@@ -9,7 +9,10 @@
 #   GITHUB_ACTOR  the corresponding GitHub username, same restrictions.
 #
 # The step runs the authoritative publication command unchanged:
-#   eng/publish-deployment.sh "$CI_COMMIT"
+#   eng/publish-deployment.sh "$CI_COMMIT_SHA"
+#
+# CI_COMMIT is deprecated in Woodpecker 3.20.x and expands to an empty value;
+# CI_COMMIT_SHA is the supported commit variable and is what this pipeline passes.
 # which restores the locked dependencies, re-runs the same production build and full
 # validation as review, stages the generated payload plus .nojekyll into the gh-pages
 # worktree, records the exact source revision and per-file SHA-256 manifest, commits the
@@ -44,4 +47,4 @@ steps:
         printf 'Publication pipeline: event=manual branch=%s commit=%s\n' \
           "${CI_COMMIT_BRANCH:-<detached>}" "${CI_COMMIT_SHA:-<unknown>}"
       - apt-get update && apt-get install -y --no-install-recommends rsync
-      - bash eng/publish-deployment.sh "${CI_COMMIT}"
+      - bash eng/publish-deployment.sh "${CI_COMMIT_SHA}"
