@@ -1,0 +1,47 @@
+# Development blog — manually authorized static publication to gh-pages (Woodpecker CI).
+#
+# This workflow is the publication step itself. It is never a consequence of validation,
+# pushes, or PRs: it runs only on the manual event, against the exact commit of the
+# pipeline, and publishes the reviewed static payload to the deployment-only gh-pages
+# branch. Create repository-scoped secrets restricted to the manual event:
+#   GITHUB_TOKEN  a classic PAT with permission to push to this repository's gh-pages
+#                 branch, manual event only;
+#   GITHUB_ACTOR  the corresponding GitHub username, same restrictions.
+#
+# The step runs the authoritative publication command unchanged:
+#   eng/publish-deployment.sh "$CI_COMMIT"
+# which restores the locked dependencies, re-runs the same production build and full
+# validation as review, stages the generated payload plus .nojekyll into the gh-pages
+# worktree, records the exact source revision and per-file SHA-256 manifest, commits the
+# payload, and pushes gh-pages. It never touches master and never runs a GitHub Actions
+# workflow; publication is manual-only per ADR-0001 and docs/deployment.md.
+#
+# Triggering is manual only, matching the local-only policy (webhooks are disabled after
+# activation). The step image is the digest-pinned official Ruby 3.2.3 (bookworm) image;
+# rsync (used by the staging) is installed from the pinned base distribution. No Docker
+# socket is exposed to the step, and the credential is supplied only through the
+# repository-scoped secrets, never in a URL, log, or tracked file.
+
+labels:
+  platform: linux/amd64
+  backend: docker
+  zone: local-checks
+
+when:
+  - event: manual
+
+steps:
+  publish-deployment:
+    name: publish-gh-pages
+    image: ruby:3.2.3-bookworm@sha256:9ee6e94ab254ec61fd08472976a8d0a04d9745de76e9768ccd33f0b7d2fd1be9
+    environment:
+      GITHUB_TOKEN:
+        from_secret: GITHUB_TOKEN
+      GITHUB_ACTOR:
+        from_secret: GITHUB_ACTOR
+    commands:
+      - |
+        printf 'Publication pipeline: event=manual branch=%s commit=%s\n' \
+          "${CI_COMMIT_BRANCH:-<detached>}" "${CI_COMMIT_SHA:-<unknown>}"
+      - apt-get update && apt-get install -y --no-install-recommends rsync
+      - bash eng/publish-deployment.sh "${CI_COMMIT}"

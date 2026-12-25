@@ -84,7 +84,7 @@ space-free path was verified to keep the bundle at `vendor/bundle`.
 | Third-party share links | Disabled (`_data/share.yml` platforms empty); local copy-link remains |
 | Self-hosted front-end assets | Disabled; libraries load from jsDelivr |
 | Avatar, CDN media, social preview image | Not configured |
-| CI/CD | Woodpecker restore/validation and non-publishing preparation workflows implemented; live scheduling pending. No GitHub Actions workflow or automatic publication |
+| CI/CD | Woodpecker restore/validation, non-publishing preparation, and manual-only publication workflows implemented; live scheduling pending. No GitHub Actions workflow or publication on merge/push |
 | Webhooks, automatic drafts | Absent by design in this phase |
 
 ## Browser expectations

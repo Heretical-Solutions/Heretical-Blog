@@ -6,7 +6,8 @@ theme, published as a prebuilt static site on GitHub project Pages.
 
 **Status:** local restore/build/validation passes. Woodpecker validation and non-publishing
 deployment-preparation workflows are implemented but await live repository/agent acceptance.
-Source remains on `master`; publication is manual through a deployment-only `gh-pages`
+Source remains on `master`; publication runs through the manual-only Woodpecker
+publication pipeline (`.woodpecker/publish-deployment.yaml`) to a deployment-only `gh-pages`
 branch. There is no GitHub Actions workflow or automatic draft generation.
 
 | Field | Value |
@@ -35,7 +36,7 @@ See [`docs/quickstart.md`](docs/quickstart.md) for the full first-run procedure.
 | [`docs/build.md`](docs/build.md) | Clean restore, build, validation, and build mode |
 | [`docs/quickstart.md`](docs/quickstart.md) | Minimal local authoring and review loop |
 | [`docs/editorial.md`](docs/editorial.md) | Draft queue, front matter, disclosure, and media rules |
-| [`docs/deployment.md`](docs/deployment.md) | Manual static publication and rollback |
+| [`docs/deployment.md`](docs/deployment.md) | Manual-only publication pipeline and rollback |
 | [`docs/compatibility.md`](docs/compatibility.md) | Tested toolchain and dependency combinations |
 | [`AGENTS.md`](AGENTS.md) | Agent instructions for this repository |
 | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | Dependency inventory, licenses, and distributed notices |

@@ -72,8 +72,8 @@ git mv _drafts/2026-11-20-framework-progress.md _posts/2026-11-20-framework-prog
 ```
 
 Remove the draft marker, edit for accuracy, then re-run `eng/validate.sh`. Commit and push to
-`master` only when authorized; deployment to `gh-pages` is a separate, separately authorized
-step described in `deployment.md`.
+`master` only when authorized; publication to `gh-pages` runs through the manual-only
+Woodpecker publication pipeline described in `deployment.md`.
 
 ## Add an image, only if it explains the change
 

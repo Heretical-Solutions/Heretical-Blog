@@ -17,7 +17,7 @@ history-separation, dependency, provenance, or licensing rules. Also read
 | Source branch | `master` |
 | Publication branch | `gh-pages`, deployment-only, generated static payload |
 | Published URL | `https://heretical-solutions.github.io/Heretical-Blog/` |
-| Release ownership | This repository; ongoing validation on Woodpecker (`.woodpecker/restore-validate.yaml` and a non-publishing `.woodpecker/prepare-deployment.yaml` dry run), manual static publication; no GitHub Actions workflow |
+| Release ownership | This repository; ongoing validation on Woodpecker (`.woodpecker/restore-validate.yaml` and a non-publishing `.woodpecker/prepare-deployment.yaml` dry run); publication on Woodpecker through the manual-only `.woodpecker/publish-deployment.yaml`; no GitHub Actions workflow |
 
 Purpose: record product development progress, engineering decisions, experiments,
 milestones, and releases as concise internal-facing notes published on GitHub Pages.
@@ -32,9 +32,10 @@ documentation, licensing, and notices.
 It does not own product documentation, changelogs, release notes, architecture decision
 records, planning cards, the documentation portal, any GitHub Actions workflow, Pages
 settings administration outside its own repository, or the superproject's submodule
-registration and policy documents. The Woodpecker pipelines validate and prepare only;
-they never publish. Publication remains a separate, manually authorized static
-`gh-pages` push.
+registration and policy documents. The Woodpecker validation and preparation pipelines
+never publish. Publication runs only through the manual-only
+`.woodpecker/publish-deployment.yaml`, which invokes `eng/publish-deployment.sh` with
+repository-scoped secrets; it is never a consequence of validation, pushes, or PRs.
 
 ## 2. Repository layout
 
@@ -60,7 +61,8 @@ blog/
 │   ├── build.sh
 │   ├── validate.sh
 │   ├── content-checks.rb
-│   └── prepare-deployment.sh
+│   ├── prepare-deployment.sh
+│   └── publish-deployment.sh
 ├── licenses/                # Upstream license texts distributed with the payload
 ├── artifacts/               # Generated site, manifests, staged payloads; ignored
 ├── Gemfile, Gemfile.lock    # Packaged dependency set; lock is committed
@@ -68,6 +70,7 @@ blog/
 ├── README.md, LICENSE, THIRD_PARTY_NOTICES.md, AGENTS.md
 ├── .woodpecker/restore-validate.yaml      # Clean restore + full validation (manual/cron)
 ├── .woodpecker/prepare-deployment.yaml    # Non-publishing deployment-preparation dry run
+├── .woodpecker/publish-deployment.yaml    # Manual-only gh-pages publication
 └── .gitignore, .gitattributes
 ```
 
@@ -117,6 +120,7 @@ Run from this repository root. Quote paths in shells; the workspace path contain
 | Production build | `eng/build.sh` → `artifacts/site` |
 | Full validation | `eng/validate.sh` (add `--skip-build` to reuse the current payload) |
 | Prepare static deployment payload | `eng/prepare-deployment.sh [--dry-run] <source-ref>` |
+| Publish static deployment (manual pipeline only) | `eng/publish-deployment.sh <source-ref>` |
 
 `eng/validate.sh` is the single authoritative check. It runs, in order: a production build,
 `eng/content-checks.rb`, `html-proofer` with the project base path resolved against the
@@ -130,6 +134,13 @@ worktree must live outside this working tree (default `${BLOG_TMPDIR:-${TMPDIR:-
 overridable with `--deploy-dir` or `BLOG_DEPLOY_DIR`); a worktree nested under an ignored
 path such as `artifacts/` inherits the repository ignore rules, so its payload would stage
 as nothing.
+
+`eng/publish-deployment.sh` is the publication step itself: after the same restore, build,
+and validation gates it stages the payload, commits it to the deployment-only `gh-pages`
+worktree with a message recording the exact source revision, and pushes `gh-pages`. It
+requires `GITHUB_TOKEN` and `GITHUB_ACTOR` and is intended to run only from the
+manual-only `.woodpecker/publish-deployment.yaml`. Running it locally is an explicitly
+authorized operator action, never a side effect of validation or a push.
 
 There is no package command, unit-test suite, or integration test target in this
 repository. Do not invent one; content validation is the test surface.
@@ -234,10 +245,11 @@ do not solve disclosure by deleting provenance everywhere.
 - No `.github/workflows/`, Actions permissions or secrets, repository webhooks, or
   content-generation triggers. Ongoing validation runs on Woodpecker
   (`.woodpecker/restore-validate.yaml` and the non-publishing
-  `.woodpecker/prepare-deployment.yaml` dry run), which never publishes; publication remains
-  a separate, manually authorized static `gh-pages` push. Publication automation and
-  event-driven drafts are separate later proposals and are not implied by anything in this
-  repository.
+  `.woodpecker/prepare-deployment.yaml` dry run), which never publishes. Publication runs
+  only through the manual-only `.woodpecker/publish-deployment.yaml`, which invokes
+  `eng/publish-deployment.sh` with repository-scoped secrets; it is never a consequence of
+  validation, pushes, or PRs, and event-driven drafts remain a separate later proposal that
+  is not implied by anything in this repository.
 
 ## 8. Documentation requirements
 
@@ -248,7 +260,7 @@ Maintain, in this repository:
 - `docs/build.md` — clean restore, build, validation, and build mode.
 - `docs/quickstart.md` — minimal authoring and review loop.
 - `docs/editorial.md` — draft queue, front matter, disclosure, media, and content integrity.
-- `docs/deployment.md` — manual static publication, traceability, and rollback.
+- `docs/deployment.md` — manual-only publication pipeline, traceability, and rollback.
 - `docs/compatibility.md` — tested toolchain and dependency combinations.
 - `THIRD_PARTY_NOTICES.md` and `licenses/` — dependency inventory and exact texts.
 
@@ -287,7 +299,9 @@ Doxygen inputs do not apply.
 5. Keep generated output, restored gems, caches, and manifests out of the index.
 6. Run `eng/validate.sh` and read its output; fix failures rather than relaxing assertions.
 7. For deployment work, run `eng/prepare-deployment.sh --dry-run <ref>` first, then the
-   real preparation, then stop for review.
+   real preparation, then stop for review. Publication itself runs only through the
+   manual-only `.woodpecker/publish-deployment.yaml` (or an explicitly authorized local
+   `eng/publish-deployment.sh <ref>` with the same credentials).
 8. Inspect this repository's diff and `git diff --check` separately. Verify no credential,
    token-bearing remote URL, generated site file, or machine-specific path is staged.
 9. Commit and push only when authorized. Push the product change separately from any
@@ -302,7 +316,8 @@ webhook, credential, or generated output is tracked.
 ## 11. Explicit non-goals
 
 Not implemented, and not to be inferred from anything here: GitHub Actions build or Pages
-deployment (the Woodpecker pipelines validate and prepare only and never publish),
+deployment (the Woodpecker validation and preparation pipelines never publish; publication
+runs only through the manual-only Woodpecker publication pipeline),
 protected environments, repository webhooks, merged-PR draft generation,
 custom domains or DNS, analytics, comments, PWA/offline caching, search-engine
 verification tokens, invented social profiles, stock or generated media, and any

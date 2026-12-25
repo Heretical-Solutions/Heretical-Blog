@@ -1,8 +1,10 @@
 # Deployment
 
 Woodpecker performs ongoing validation and non-publishing deployment-preparation dry runs.
-Publication itself remains manual static publication under ADR-0001. This document is the
-authoritative procedure; no GitHub Actions workflow is added for this blog.
+Publication runs through the manual-only Woodpecker publication pipeline
+(`.woodpecker/publish-deployment.yaml`), which invokes `eng/publish-deployment.sh` with
+repository-scoped secrets; it is never a consequence of validation, pushes, or PRs. This
+document is the authoritative procedure; no GitHub Actions workflow is added for this blog.
 
 ## Output identity
 
@@ -28,14 +30,17 @@ renews the `github.io` certificate.
 - Push permission to `gh-pages` and Pages administration rights in the repository settings,
   held by the user.
 
-## Woodpecker validation and dry run
+## Woodpecker validation, dry run, and publication
 
 `.woodpecker/restore-validate.yaml` runs `eng/restore.sh --clean` and `eng/validate.sh`.
 `.woodpecker/prepare-deployment.yaml` runs
 `eng/prepare-deployment.sh --dry-run "${CI_COMMIT}"`. Both target only the `local-checks`
 agent and manual/cron triggers while GitHub webhooks are disabled. The dry run builds and
 validates the exact pipeline checkout and records its payload manifest, but never commits
-or pushes `gh-pages`. Live Woodpecker execution is pending repository/agent acceptance;
+or pushes `gh-pages`. `.woodpecker/publish-deployment.yaml` is the publication pipeline:
+manual event only, it runs `eng/publish-deployment.sh "${CI_COMMIT}"` with the
+repository-scoped `GITHUB_TOKEN` and `GITHUB_ACTOR` secrets, and publishes the reviewed
+payload to `gh-pages`. Live Woodpecker execution is pending repository/agent acceptance;
 local command validation is not represented as a remote pipeline result.
 
 ## Procedure
@@ -103,6 +108,21 @@ Inspect the printed status and confirm:
 Publication authorization is separate from source authorization.
 
 ### 4. Commit and push the deployment
+
+Preferred path: run the manual-only Woodpecker publication pipeline
+(`.woodpecker/publish-deployment.yaml`), which executes `eng/publish-deployment.sh
+"${CI_COMMIT}"` with the repository-scoped secrets. It re-runs the same restore, build,
+and validation gates, stages the payload, commits it with the recorded source revision, and
+pushes `gh-pages`.
+
+The local equivalent, for an explicitly authorized operator action with the same
+credentials in the environment:
+
+```sh
+eng/publish-deployment.sh <reviewed-master-sha>
+```
+
+Manual equivalent without the script:
 
 ```sh
 git -C <deploy-dir> status --short -uall
@@ -173,14 +193,21 @@ store is required. Keep the deployment history on `gh-pages` as the operational 
 ## Secrets and permissions
 
 - No credential, token, or secret participates in restore, build, validation, or staging.
+- The publication pipeline receives `GITHUB_TOKEN` (a classic PAT with push permission to
+  this repository's `gh-pages` branch, manual event only) and `GITHUB_ACTOR` through
+  repository-scoped Woodpecker secrets. `eng/publish-deployment.sh` passes the credential
+  through a credential helper that reads the environment, so the token never appears in a
+  remote URL, log, or tracked file.
 - Remote URLs must be credential-free. Never use a token-bearing remote.
 - No GitHub Actions secrets, deployment environments, protected environments, or webhooks
-  exist in this phase. Woodpecker validation requires no repository secret.
+  exist in this phase. Woodpecker validation and preparation require no repository secret;
+  only the manual publication pipeline consumes the publication credential.
 - Push and Pages-settings rights remain with the user.
 
 ## Explicitly not deployed
 
-No `.github/workflows/`, automatic publication, automatic draft generation, custom domain,
-analytics, comment system, PWA/service-worker registration, or self-hosted third-party
-front-end assets. Woodpecker validates and prepares only. Publication and event-driven
-drafts each remain separate operations requiring their own approval.
+No `.github/workflows/`, automatic publication on merge or push, automatic draft
+generation, custom domain, analytics, comment system, PWA/service-worker registration, or
+self-hosted third-party front-end assets. Woodpecker validates and prepares; publication
+runs only through the manual-only publication pipeline, which is an authorized action, not
+a side effect. Event-driven drafts remain a separate operation requiring their own approval.
