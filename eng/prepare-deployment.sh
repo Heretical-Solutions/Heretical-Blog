@@ -156,7 +156,12 @@ if $dry_run; then
   echo
   echo "GATED COMMANDS - deliberately NOT run by --dry-run:"
   echo "  # first publication (branch does not exist yet):"
-  echo "  git worktree add --orphan -b ${DEPLOY_BRANCH} '${DEPLOY_DIR}'"
+  echo "  git switch --orphan ${DEPLOY_BRANCH}"
+  echo "  git rm -rq --cached ."
+  echo "  git commit --allow-empty -m 'Initial empty commit'"
+  echo "  git push origin ${DEPLOY_BRANCH}"
+  echo "  git switch -q <source-sha>"
+  echo "  git worktree add '${DEPLOY_DIR}' ${DEPLOY_BRANCH}"
   echo "  # later publications (branch already exists):"
   echo "  git worktree add '${DEPLOY_DIR}' ${DEPLOY_BRANCH}"
   echo "  # then re-run without --dry-run, review, stage, commit, and push separately:"
@@ -212,8 +217,19 @@ elif git rev-parse --verify --quiet "refs/remotes/origin/${DEPLOY_BRANCH}" >/dev
 else
   [[ -n "$(ls -A "$DEPLOY_DIR" 2>/dev/null)" ]] &&
     die "$DEPLOY_DIR is not empty and ${DEPLOY_BRANCH} does not exist; inspect and clear it manually"
-  log "${DEPLOY_BRANCH} does not exist; creating an orphan deployment worktree"
-  git worktree add --orphan -b "$DEPLOY_BRANCH" "$DEPLOY_DIR"
+  # Bootstrap the deployment-only branch in the source checkout instead of
+  # `git worktree add --orphan`, which requires Git >= 2.42 and is absent from the
+  # pinned CI image (Git 2.39). The working tree was verified clean at the selected
+  # revision above, so the switch is safe; the branch is pushed and the checkout is
+  # restored before the worktree attaches to it.
+  log "${DEPLOY_BRANCH} does not exist; creating an orphan deployment branch"
+  orig_branch="$(git symbolic-ref --short HEAD)"
+  git switch --orphan "$DEPLOY_BRANCH"
+  git rm -rq --cached . 2>/dev/null || true
+  git commit --allow-empty -qm "Initial empty commit"
+  git push origin "$DEPLOY_BRANCH"
+  git switch -q "$orig_branch"
+  git worktree add "$DEPLOY_DIR" "$DEPLOY_BRANCH"
 fi
 
 stage_payload "$DEPLOY_DIR"

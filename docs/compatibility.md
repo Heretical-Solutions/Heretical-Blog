@@ -28,7 +28,7 @@ payload was included in the public editorial content.
 | Jekyll | 4.4.1 | Tested |
 | `jekyll-theme-chirpy` | 7.6.0 | Tested |
 | `html-proofer` | 5.2.3 | Tested |
-| Git | 2.43.0 | Tested, including `git worktree add --orphan` |
+| Git | 2.43.0 | Tested, including `git switch --orphan` and `git worktree` |
 | Node/npm | not used | Not required |
 | Container runtime | Docker 29.1.3 with pinned `ruby:3.2.3-bookworm` image `sha256:9ee6e94a…d1be9` | Clean restore, full validation, and non-publishing deployment dry run tested |
 

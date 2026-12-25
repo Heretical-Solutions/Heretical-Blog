@@ -24,7 +24,7 @@ renews the `github.io` certificate.
 
 - A clean, reviewed `master` source revision that is **pushed and canonically available**.
   Never deploy a commit that exists only locally.
-- Git `>= 2.42` for `git worktree add --orphan`.
+- Git `>= 2.39` for `git switch --orphan` (the deployment-branch bootstrap) and `git worktree`.
 - Network reachability to RubyGems for restore. No deployment credentials participate in
   building or validating.
 - Push permission to `gh-pages` and Pages administration rights in the repository settings,

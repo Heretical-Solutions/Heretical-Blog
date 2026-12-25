@@ -93,7 +93,7 @@ folders, or placeholder content.
 | `jekyll-theme-chirpy` | `7.6.0` | Packaged theme; never forked or vendored |
 | `html-proofer` | `5.2.3` | Validation-only group; not distributed |
 | POSIX shell + GNU coreutils, `rsync` | Any current | `eng/` commands and payload staging |
-| Git | `>= 2.42` | `git worktree add --orphan` for the deployment worktree |
+| Git | `>= 2.39` | `git switch --orphan` for the deployment branch bootstrap; `git worktree` for the deployment worktree |
 
 Targets and environment:
 

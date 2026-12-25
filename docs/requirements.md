@@ -12,7 +12,7 @@ Prerequisites for building, validating, and publishing this blog.
 | `jekyll-theme-chirpy` | `7.6.0` | `Gemfile` (`~> 7.6`) + lock | Packaged gem, never forked or vendored |
 | `html-proofer` | `5.2.3` | lock, `:test` group | Validation only; not distributed |
 | POSIX shell, GNU coreutils, `rsync` | current | `eng/` scripts | `rsync` stages the deployment payload |
-| Git | `>= 2.42` | `eng/prepare-deployment.sh` | Needs `git worktree add --orphan` |
+| Git | `>= 2.39` | `eng/prepare-deployment.sh` | Needs `git switch --orphan` for the deployment-branch bootstrap |
 
 No global or system Ruby gem installation is required or permitted by the authoritative
 commands. The bundle is isolated from system Ruby gems: `vendor/bundle` when the
