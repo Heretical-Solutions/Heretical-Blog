@@ -162,40 +162,53 @@ if [[ "$registered_entry" == "registered" ]]; then
   [[ -e "$DEPLOY_DIR/.git" ]] ||
     die "$DEPLOY_DIR is registered as the $DEPLOY_BRANCH worktree but has no .git link; repair it rather than treating it as a plain directory"
   log "reusing the registered ${DEPLOY_BRANCH} worktree at $DEPLOY_DIR"
-elif git rev-parse --verify --quiet "refs/heads/${DEPLOY_BRANCH}" >/dev/null; then
-  [[ -n "$(ls -A "$DEPLOY_DIR" 2>/dev/null)" ]] &&
-    die "$DEPLOY_DIR is not empty and is not a registered ${DEPLOY_BRANCH} worktree; inspect and clear it manually"
-  log "attaching a worktree to the existing ${DEPLOY_BRANCH} branch"
-  git worktree add "$DEPLOY_DIR" "$DEPLOY_BRANCH"
-elif git rev-parse --verify --quiet "refs/remotes/origin/${DEPLOY_BRANCH}" >/dev/null; then
-  [[ -n "$(ls -A "$DEPLOY_DIR" 2>/dev/null)" ]] &&
-    die "$DEPLOY_DIR is not empty and is not a registered ${DEPLOY_BRANCH} worktree; inspect and clear it manually"
-  log "creating a local ${DEPLOY_BRANCH} branch tracking origin/${DEPLOY_BRANCH}"
-  git worktree add --track -b "$DEPLOY_BRANCH" "$DEPLOY_DIR" "origin/${DEPLOY_BRANCH}"
 else
-  [[ -n "$(ls -A "$DEPLOY_DIR" 2>/dev/null)" ]] &&
-    die "$DEPLOY_DIR is not empty and ${DEPLOY_BRANCH} does not exist; inspect and clear it manually"
-  # Bootstrap the deployment-only branch in the source checkout instead of
-  # `git worktree add --orphan`, which requires Git >= 2.42 and is absent from the
-  # pinned CI image (Git 2.39). The working tree was verified clean at the selected
-  # revision above, so the switch is safe; the branch is pushed and the checkout is
-  # restored before the worktree attaches to it.
-  log "${DEPLOY_BRANCH} does not exist; creating an orphan deployment branch"
-  orig_branch="$(git symbolic-ref --short HEAD)"
-  git switch --orphan "$DEPLOY_BRANCH"
-  git rm -rq --cached . 2>/dev/null || true
-  # The CI container has no configured Git identity, and the deployment worktree's
-  # identity is only configured later; supply it explicitly for this bootstrap commit.
-  GIT_AUTHOR_NAME="$GITHUB_ACTOR" GIT_AUTHOR_EMAIL="${GITHUB_ACTOR}@users.noreply.github.com" \
-  GIT_COMMITTER_NAME="$GITHUB_ACTOR" GIT_COMMITTER_EMAIL="${GITHUB_ACTOR}@users.noreply.github.com" \
-  git commit --allow-empty -qm "Initial empty commit"
-  # The deployment worktree's credential helper is only configured after this branch
-  # exists, so the bootstrap push needs the same env-backed helper inline; the token
-  # never appears in a remote URL, log, or tracked file.
-  git -c credential.helper='!f() { echo "username=$GITHUB_ACTOR"; echo "password=$GITHUB_TOKEN"; }; f' \
-    push origin "$DEPLOY_BRANCH"
-  git switch -q "$orig_branch"
-  git worktree add "$DEPLOY_DIR" "$DEPLOY_BRANCH"
+  # Woodpecker's clone fetches only the pipeline branch, so the local clone may not
+  # carry a remote-tracking ref for the deployment branch even when it exists on the
+  # remote. Query the remote authoritatively before deciding which path to take; a
+  # stale local-only view would otherwise send an existing branch down the orphan
+  # bootstrap path and its push would be rejected as non-fast-forward.
+  remote_sha="$(git -c credential.helper='!f() { echo "username=$GITHUB_ACTOR"; echo "password=$GITHUB_TOKEN"; }; f' \
+    ls-remote --heads origin "$DEPLOY_BRANCH" 2>/dev/null | awk '{print $1}')"
+  if [[ -n "$remote_sha" ]]; then
+    # The branch exists on the remote. Fetch it so the worktree can be attached to it.
+    git -c credential.helper='!f() { echo "username=$GITHUB_ACTOR"; echo "password=$GITHUB_TOKEN"; }; f' \
+      fetch origin "$DEPLOY_BRANCH:refs/remotes/origin/$DEPLOY_BRANCH" 2>/dev/null || \
+      git fetch origin "$DEPLOY_BRANCH:refs/remotes/origin/$DEPLOY_BRANCH"
+    [[ -n "$(ls -A "$DEPLOY_DIR" 2>/dev/null)" ]] &&
+      die "$DEPLOY_DIR is not empty and is not a registered ${DEPLOY_BRANCH} worktree; inspect and clear it manually"
+    log "fetching the existing ${DEPLOY_BRANCH} branch from origin and attaching a worktree"
+    git worktree add --track -b "$DEPLOY_BRANCH" "$DEPLOY_DIR" "origin/$DEPLOY_BRANCH"
+  elif git rev-parse --verify --quiet "refs/heads/${DEPLOY_BRANCH}" >/dev/null; then
+    [[ -n "$(ls -A "$DEPLOY_DIR" 2>/dev/null)" ]] &&
+      die "$DEPLOY_DIR is not empty and is not a registered ${DEPLOY_BRANCH} worktree; inspect and clear it manually"
+    log "attaching a worktree to the existing local ${DEPLOY_BRANCH} branch"
+    git worktree add "$DEPLOY_DIR" "$DEPLOY_BRANCH"
+  else
+    [[ -n "$(ls -A "$DEPLOY_DIR" 2>/dev/null)" ]] &&
+      die "$DEPLOY_DIR is not empty and ${DEPLOY_BRANCH} does not exist; inspect and clear it manually"
+    # Bootstrap the deployment-only branch in the source checkout instead of
+    # `git worktree add --orphan`, which requires Git >= 2.42 and is absent from the
+    # pinned CI image (Git 2.39). The working tree was verified clean at the selected
+    # revision above, so the switch is safe; the branch is pushed and the checkout is
+    # restored before the worktree attaches to it.
+    log "${DEPLOY_BRANCH} does not exist; creating an orphan deployment branch"
+    orig_branch="$(git symbolic-ref --short HEAD)"
+    git switch --orphan "$DEPLOY_BRANCH"
+    git rm -rq --cached . 2>/dev/null || true
+    # The CI container has no configured Git identity, and the deployment worktree's
+    # identity is only configured later; supply it explicitly for this bootstrap commit.
+    GIT_AUTHOR_NAME="$GITHUB_ACTOR" GIT_AUTHOR_EMAIL="${GITHUB_ACTOR}@users.noreply.github.com" \
+    GIT_COMMITTER_NAME="$GITHUB_ACTOR" GIT_COMMITTER_EMAIL="${GITHUB_ACTOR}@users.noreply.github.com" \
+    git commit --allow-empty -qm "Initial empty commit"
+    # The deployment worktree's credential helper is only configured after this branch
+    # exists, so the bootstrap push needs the same env-backed helper inline; the token
+    # never appears in a remote URL, log, or tracked file.
+    git -c credential.helper='!f() { echo "username=$GITHUB_ACTOR"; echo "password=$GITHUB_TOKEN"; }; f' \
+      push origin "$DEPLOY_BRANCH"
+    git switch -q "$orig_branch"
+    git worktree add "$DEPLOY_DIR" "$DEPLOY_BRANCH"
+  fi
 fi
 
 stage_payload "$DEPLOY_DIR"
