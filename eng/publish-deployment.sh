@@ -184,6 +184,10 @@ else
   orig_branch="$(git symbolic-ref --short HEAD)"
   git switch --orphan "$DEPLOY_BRANCH"
   git rm -rq --cached . 2>/dev/null || true
+  # The CI container has no configured Git identity, and the deployment worktree's
+  # identity is only configured later; supply it explicitly for this bootstrap commit.
+  GIT_AUTHOR_NAME="$GITHUB_ACTOR" GIT_AUTHOR_EMAIL="${GITHUB_ACTOR}@users.noreply.github.com" \
+  GIT_COMMITTER_NAME="$GITHUB_ACTOR" GIT_COMMITTER_EMAIL="${GITHUB_ACTOR}@users.noreply.github.com" \
   git commit --allow-empty -qm "Initial empty commit"
   git push origin "$DEPLOY_BRANCH"
   git switch -q "$orig_branch"
